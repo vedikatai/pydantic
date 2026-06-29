@@ -12,7 +12,7 @@ use pyo3::IntoPyObjectExt;
 use crate::build_tools::py_schema_err;
 use crate::build_tools::{ExtraBehavior, schema_or_config_same};
 use crate::errors::LocItem;
-use crate::errors::{ErrorTypeDefaults, ValError, ValLineError, ValResult};
+use crate::errors::{ErrorType, ErrorTypeDefaults, ValError, ValLineError, ValResult};
 use crate::input::ConsumeIterator;
 use crate::input::{
     Arguments, BorrowInput, Input, KeywordArgs, PositionalArgs, ValidatedDict, ValidatedTuple, ValidationMatch,
@@ -435,10 +435,17 @@ impl ArgumentsV3Validator {
         }
 
         if let Some(used_keys) = used_keys {
+            let expected_fields = self
+                .parameters
+                .iter()
+                .map(|p| p.name.as_ref())
+                .collect::<Vec<_>>()
+                .join(", ");
             struct ValidateExtra<'a> {
                 used_keys: AHashSet<&'a str>,
                 errors: &'a mut Vec<ValLineError>,
                 extra_behavior: ExtraBehavior,
+                expected_fields: String,
             }
 
             impl<'py, Key, Value> ConsumeIterator<ValResult<(Key, Value)>> for ValidateExtra<'_>
@@ -476,7 +483,11 @@ impl ArgumentsV3Validator {
 
                         if self.extra_behavior == ExtraBehavior::Forbid {
                             self.errors.push(ValLineError::new_with_loc(
-                                ErrorTypeDefaults::ExtraForbidden,
+                                ErrorType::ExtraForbidden {
+                                    context: None,
+                                    field_name: cow.as_ref().to_string(),
+                                    expected_fields: self.expected_fields.clone(),
+                                },
                                 value,
                                 raw_key.clone(),
                             ));
@@ -491,6 +502,7 @@ impl ArgumentsV3Validator {
                 used_keys,
                 errors: &mut errors,
                 extra_behavior,
+                expected_fields,
             })??;
         }
 

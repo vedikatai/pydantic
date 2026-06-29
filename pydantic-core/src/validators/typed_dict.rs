@@ -8,7 +8,7 @@ use pyo3::types::{PyDict, PyType};
 use crate::build_tools::py_schema_err;
 use crate::build_tools::{ExtraBehavior, is_strict, schema_or_config};
 use crate::errors::LocItem;
-use crate::errors::{ErrorTypeDefaults, ValError, ValLineError, ValResult};
+use crate::errors::{ErrorType, ErrorTypeDefaults, ValError, ValLineError, ValResult};
 use crate::input::BorrowInput;
 use crate::input::ConsumeIterator;
 use crate::input::ValidationMatch;
@@ -280,6 +280,12 @@ impl Validator for TypedDictValidator {
         }
 
         if let Some(used_keys) = used_keys {
+            let expected_fields = self
+                .fields
+                .iter()
+                .map(|f| f.name.as_ref())
+                .collect::<Vec<_>>()
+                .join(", ");
             struct ValidateExtras<'a, 's, 'py> {
                 py: Python<'py>,
                 used_keys: AHashSet<&'a str>,
@@ -290,6 +296,7 @@ impl Validator for TypedDictValidator {
                 extra_behavior: ExtraBehavior,
                 partial_last_key: Option<LocItem>,
                 allow_partial: PartialMode,
+                expected_fields: String,
             }
 
             impl<'py, Key, Value> ConsumeIterator<ValResult<(Key, Value)>> for ValidateExtras<'_, '_, 'py>
@@ -328,7 +335,11 @@ impl Validator for TypedDictValidator {
                         match self.extra_behavior {
                             ExtraBehavior::Forbid => {
                                 self.errors.push(ValLineError::new_with_loc(
-                                    ErrorTypeDefaults::ExtraForbidden,
+                                    ErrorType::ExtraForbidden {
+                                        context: None,
+                                        field_name: cow.as_ref().to_string(),
+                                        expected_fields: self.expected_fields.clone(),
+                                    },
                                     value,
                                     raw_key.clone(),
                                 ));
@@ -376,6 +387,7 @@ impl Validator for TypedDictValidator {
                 extra_behavior,
                 partial_last_key,
                 allow_partial,
+                expected_fields,
             })??;
         }
 

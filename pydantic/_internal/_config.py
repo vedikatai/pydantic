@@ -203,7 +203,11 @@ class ConfigWrapper:
                 k: v
                 for k, v in (
                     ('title', config.get('title') or title or None),
-                    ('extra_fields_behavior', config.get('extra')),
+                    (
+                        'extra_fields_behavior',
+                        # Prefer model config; fall back to process-wide default from set_default_extra().
+                        config['extra'] if 'extra' in config else config_defaults.get('extra'),
+                    ),
                     ('allow_inf_nan', config.get('allow_inf_nan')),
                     ('str_strip_whitespace', config.get('str_strip_whitespace')),
                     ('str_to_lower', config.get('str_to_lower')),
@@ -274,8 +278,9 @@ config_defaults = ConfigDict(
     str_strip_whitespace=False,
     str_min_length=0,
     str_max_length=None,
-    # let the model / dataclass decide how to handle it
-    extra=None,
+    # Default matches pydantic-core model-fields (`ExtraBehavior::Ignore`) and common JSON APIs.
+    # Override process-wide with `pydantic.set_default_extra(...)`.
+    extra='ignore',
     frozen=False,
     populate_by_name=False,
     use_enum_values=False,

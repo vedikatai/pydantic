@@ -14,6 +14,7 @@ use crate::build_tools::py_schema_err;
 use crate::build_tools::{ExtraBehavior, is_strict, schema_or_config_same};
 use crate::errors::LocItem;
 use crate::errors::{ErrorType, ErrorTypeDefaults, ValError, ValLineError, ValResult};
+// ErrorType::ExtraForbidden used for richer extra-field messages
 use crate::input::ConsumeIterator;
 use crate::input::{BorrowInput, Input, ValidatedDict, ValidationMatch};
 use crate::lookup_key::LookupPathCollection;
@@ -409,6 +410,12 @@ impl ModelFieldsValidator {
         }
 
         if let Some(used_keys) = used_keys {
+            let expected_fields = self
+                .fields
+                .iter()
+                .map(|f| f.name.as_ref())
+                .collect::<Vec<_>>()
+                .join(", ");
             struct ValidateToModelExtra<'a, 's, 'py> {
                 py: Python<'py>,
                 used_keys: AHashSet<&'a str>,
@@ -418,6 +425,7 @@ impl ModelFieldsValidator {
                 extras_validator: Option<&'a CombinedValidator>,
                 extras_keys_validator: Option<&'a CombinedValidator>,
                 state: &'a mut ValidationState<'s, 'py>,
+                expected_fields: String,
             }
 
             impl<'py, Key, Value> ConsumeIterator<ValResult<(Key, Value)>> for ValidateToModelExtra<'_, '_, 'py>
@@ -460,7 +468,11 @@ impl ModelFieldsValidator {
                         match self.extra_behavior {
                             ExtraBehavior::Forbid => {
                                 self.errors.push(ValLineError::new_with_loc(
-                                    ErrorTypeDefaults::ExtraForbidden,
+                                    ErrorType::ExtraForbidden {
+                                        context: None,
+                                        field_name: cow.as_ref().to_string(),
+                                        expected_fields: self.expected_fields.clone(),
+                                    },
                                     value,
                                     raw_key.clone(),
                                 ));
@@ -516,6 +528,7 @@ impl ModelFieldsValidator {
                 extras_validator: self.extras_validator.as_deref(),
                 extras_keys_validator: self.extras_keys_validator.as_deref(),
                 state,
+                expected_fields,
             })??;
 
             if matches!(extra_behavior, ExtraBehavior::Allow) {
@@ -596,8 +609,19 @@ impl ModelFieldsValidator {
             // Unknown / extra field - we currently only care about these at the top level
             match extra_behavior {
                 ExtraBehavior::Forbid => {
+                    let field_name = key.to_string();
+                    let expected_fields = self
+                        .fields
+                        .iter()
+                        .map(|f| f.name.as_ref())
+                        .collect::<Vec<_>>()
+                        .join(", ");
                     errors.push(ValLineError::new_with_loc(
-                        ErrorTypeDefaults::ExtraForbidden,
+                        ErrorType::ExtraForbidden {
+                            context: None,
+                            field_name,
+                            expected_fields,
+                        },
                         value,
                         key,
                     ));

@@ -135,7 +135,7 @@ def test_model_class_extra_forbid(schema_extra_behavior: dict[str, Any], validat
         m = v.validate_python({'field_a': 'test', 'field_b': 12, 'field_c': 'extra'}, extra=validate_fn_extra_kw)
 
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('field_c',), 'msg': 'Extra inputs are not permitted', 'input': 'extra'}
+        {'type': 'extra_forbidden', 'loc': ('field_c',), 'msg': "Extra inputs are not permitted for field 'field_c', expected fields: field_a, field_b", 'input': 'extra', 'ctx': {'field_name': 'field_c', 'expected_fields': 'field_a, field_b'}}
     ]
 
 

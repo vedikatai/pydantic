@@ -806,7 +806,7 @@ def test_kwargs_uniform(py_and_json: PyAndJson, input_value, expected):
         [ArgsKwargs((), {'x': 1}), ((), {'x': 1})],
         [ArgsKwargs((), {'x': 1.0}), Err('x\n  Input should be a valid integer [type=int_type,')],
         [ArgsKwargs((), {'x': 1, 'z': 'str'}), ((), {'x': 1, 'y': 'str'})],
-        [ArgsKwargs((), {'x': 1, 'y': 'str'}), Err('y\n  Extra inputs are not permitted [type=extra_forbidden,')],
+        [ArgsKwargs((), {'x': 1, 'y': 'str'}), Err('y\n  Extra inputs are not permitted for field,')],
     ],
 )
 def test_kwargs_typed_dict(py_and_json: PyAndJson, input_value, expected):
