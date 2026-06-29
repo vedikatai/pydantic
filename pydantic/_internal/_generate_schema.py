@@ -69,7 +69,14 @@ from ..errors import (
     PydanticUndefinedAnnotation,
     PydanticUserError,
 )
-from ..functional_validators import AfterValidator, BeforeValidator, FieldValidatorModes, PlainValidator, WrapValidator
+from ..functional_validators import (
+    AfterValidator,
+    BeforeValidator,
+    FieldValidatorModes,
+    PlainValidator,
+    WrapValidator,
+    sort_field_validators_by_priority,
+)
 from ..json_schema import JsonSchemaValue
 from ..version import version_short
 from ..warnings import (
@@ -1266,10 +1273,13 @@ class GenerateSchema:
             schema = self._apply_discriminator_to_union(schema, field_info.discriminator)
             return schema
 
-        # Convert `@field_validator` decorators to `Before/After/Plain/WrapValidator` instances:
+        # Convert `@field_validator` decorators to `Before/After/Plain/WrapValidator` instances.
+        # Order by priority (higher first); equal priorities keep definition order (stable sort).
+        field_validator_decs = sort_field_validators_by_priority(
+            filter_field_decorator_info_by_field(decorators.field_validators.values(), name)
+        )
         validators_from_decorators = [
-            _mode_to_validator[decorator.info.mode]._from_decorator(decorator)
-            for decorator in filter_field_decorator_info_by_field(decorators.field_validators.values(), name)
+            _mode_to_validator[decorator.info.mode]._from_decorator(decorator) for decorator in field_validator_decs
         ]
 
         with self.field_name_stack.push(name):

@@ -5,7 +5,7 @@ from __future__ import annotations as _annotations
 import dataclasses
 import sys
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from functools import partialmethod
 from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, TypeVar, cast, overload
 
@@ -383,6 +383,7 @@ def field_validator(
     mode: Literal['wrap'],
     check_fields: bool | None = ...,
     json_schema_input_type: Any = ...,
+    priority: int = ...,
 ) -> Callable[[_V2WrapValidatorType], _V2WrapValidatorType]: ...
 
 
@@ -394,6 +395,7 @@ def field_validator(
     mode: Literal['before', 'plain'],
     check_fields: bool | None = ...,
     json_schema_input_type: Any = ...,
+    priority: int = ...,
 ) -> Callable[[_V2BeforeAfterOrPlainValidatorType], _V2BeforeAfterOrPlainValidatorType]: ...
 
 
@@ -404,6 +406,7 @@ def field_validator(
     *fields: str,
     mode: Literal['after'] = ...,
     check_fields: bool | None = ...,
+    priority: int = ...,
 ) -> Callable[[_V2BeforeAfterOrPlainValidatorType], _V2BeforeAfterOrPlainValidatorType]: ...
 
 
@@ -414,6 +417,7 @@ def field_validator(  # noqa: D417
     mode: FieldValidatorModes = 'after',
     check_fields: bool | None = None,
     json_schema_input_type: Any = PydanticUndefined,
+    priority: int = 0,
 ) -> Callable[[Any], Any]:
     """!!! abstract "Usage Documentation"
         [field validators](../concepts/validators.md#field-validators)
@@ -463,6 +467,8 @@ def field_validator(  # noqa: D417
         json_schema_input_type: The input type of the function. This is only used to generate
             the appropriate JSON Schema (in validation mode) and can only specified
             when `mode` is either `'before'`, `'plain'` or `'wrap'`.
+        priority: Relative priority among `@field_validator`s on the same field. Higher values
+            run earlier. Defaults to `0` when omitted so existing decorators keep definition order.
 
     Raises:
         PydanticUserError:
@@ -508,11 +514,27 @@ def field_validator(  # noqa: D417
         f = _decorators.ensure_classmethod_based_on_signature(f)
 
         dec_info = _decorators.FieldValidatorDecoratorInfo(
-            fields=fields, mode=mode, check_fields=check_fields, json_schema_input_type=json_schema_input_type
+            fields=fields,
+            mode=mode,
+            check_fields=check_fields,
+            json_schema_input_type=json_schema_input_type,
+            priority=priority,
         )
         return _decorators.PydanticDescriptorProxy(f, dec_info)
 
     return dec
+
+
+def sort_field_validators_by_priority(
+    validators: Iterable[_decorators.Decorator[_decorators.FieldValidatorDecoratorInfo]],
+) -> list[_decorators.Decorator[_decorators.FieldValidatorDecoratorInfo]]:
+    """Return field validators ordered by priority (higher first), stable on ties.
+
+    Definition order from ``DecoratorInfos`` is preserved when priorities are equal
+    (including the default priority of ``0``).
+    """
+    # Stable sort: negate priority so larger priorities come first.
+    return sorted(validators, key=lambda dec: -dec.info.priority)
 
 
 _ModelType = TypeVar('_ModelType')

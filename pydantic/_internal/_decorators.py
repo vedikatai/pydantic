@@ -72,6 +72,9 @@ class FieldValidatorDecoratorInfo:
     mode: FieldValidatorModes
     check_fields: bool | None
     json_schema_input_type: Any
+    # Higher values run earlier when applying validators for a field. Default 0 preserves
+    # historical behavior when priority is omitted (stable definition order among defaults).
+    priority: int = 0
 
 
 @dataclass(slots=True)
