@@ -346,7 +346,7 @@ class WrapValidatorWithRetry:
         ```python
         from typing import Annotated
 
-        from pydantic import BaseModel, ValidationError, WrapValidatorWithRetry
+        from pydantic import BaseModel, BeforeValidator, WrapValidatorWithRetry
 
         calls = {'n': 0}
 
@@ -355,8 +355,6 @@ class WrapValidatorWithRetry:
             if calls['n'] == 1:
                 raise ConnectionError('transient')
             return int(v)  # type: ignore[arg-type]
-
-        from pydantic import BeforeValidator
 
         FlakyInt = Annotated[
             int,
