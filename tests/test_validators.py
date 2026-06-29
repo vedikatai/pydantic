@@ -3173,3 +3173,93 @@ def test_model_validate_json_default_value_validator_with_validation_info() -> N
     f2 = Foo.model_validate_json('{"field1": 1}', context='context')
 
     assert f1.field == f2.field == 2
+
+
+def test_field_validator_priority_ordering() -> None:
+    """Higher priority validators run before lower priority ones."""
+    order: list[str] = []
+
+    class Model(BaseModel):
+        x: str
+
+        @field_validator('x', priority=1)
+        @classmethod
+        def low(cls, v: str) -> str:
+            order.append('low')
+            return v + '-low'
+
+        @field_validator('x', priority=10)
+        @classmethod
+        def high(cls, v: str) -> str:
+            order.append('high')
+            return v + '-high'
+
+    assert Model(x='a').x == 'a-high-low'
+    assert order == ['high', 'low']
+
+
+def test_field_validator_equal_priority_preserves_definition_order() -> None:
+    order: list[str] = []
+
+    class Model(BaseModel):
+        x: str
+
+        @field_validator('x', priority=5)
+        @classmethod
+        def first(cls, v: str) -> str:
+            order.append('first')
+            return v + '-1'
+
+        @field_validator('x', priority=5)
+        @classmethod
+        def second(cls, v: str) -> str:
+            order.append('second')
+            return v + '-2'
+
+    assert Model(x='a').x == 'a-1-2'
+    assert order == ['first', 'second']
+
+
+def test_field_validator_missing_priority_defaults_to_zero() -> None:
+    from pydantic._internal._decorators import FieldValidatorDecoratorInfo
+
+    class Model(BaseModel):
+        x: int
+
+        @field_validator('x')
+        @classmethod
+        def check(cls, v: int) -> int:
+            return v
+
+    dec = Model.__pydantic_decorators__.field_validators['check']
+    assert isinstance(dec.info, FieldValidatorDecoratorInfo)
+    assert dec.info.priority == 0
+
+
+def test_field_validator_priority_conflict_equal_with_default() -> None:
+    """Explicit priority=0 coexists with omitted priority (both default tier); definition order wins."""
+    order: list[str] = []
+
+    class Model(BaseModel):
+        x: str
+
+        @field_validator('x')  # priority defaults to 0
+        @classmethod
+        def implicit(cls, v: str) -> str:
+            order.append('implicit')
+            return v + '-i'
+
+        @field_validator('x', priority=0)
+        @classmethod
+        def explicit(cls, v: str) -> str:
+            order.append('explicit')
+            return v + '-e'
+
+        @field_validator('x', priority=1)
+        @classmethod
+        def higher(cls, v: str) -> str:
+            order.append('higher')
+            return v + '-h'
+
+    assert Model(x='a').x == 'a-h-i-e'
+    assert order == ['higher', 'implicit', 'explicit']
