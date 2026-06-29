@@ -126,6 +126,51 @@ if TYPE_CHECKING:
 
 _SUPPORTS_TYPEDDICT = sys.version_info >= (3, 12)
 
+
+def _apply_annotations_identity_transform(schema: CoreSchema) -> CoreSchema:
+    """Default `transform_inner_schema` for `_apply_annotations` (cache eligibility sentinel)."""
+    return schema
+
+
+class _ApplyAnnotationsCacheKey:
+    """Cache key that keeps strong refs to `source_type` / annotations.
+
+    Keys compare by object identity. Holding strong references prevents Python from reusing
+    ``id()`` values for collected annotation objects (which would cause false cache hits).
+    """
+
+    __slots__ = ('source_type', 'annotations', 'check_unsupported', 'config_id', '_hash')
+
+    def __init__(
+        self,
+        source_type: Any,
+        annotations: tuple[Any, ...],
+        check_unsupported: bool,
+        config_id: int,
+    ) -> None:
+        self.source_type = source_type
+        self.annotations = annotations
+        self.check_unsupported = check_unsupported
+        self.config_id = config_id
+        self._hash = hash(
+            (id(source_type), tuple(id(a) for a in annotations), check_unsupported, config_id)
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, _ApplyAnnotationsCacheKey):
+            return NotImplemented
+        return (
+            self.source_type is other.source_type
+            and self.check_unsupported == other.check_unsupported
+            and self.config_id == other.config_id
+            and len(self.annotations) == len(other.annotations)
+            and all(a is b for a, b in zip(self.annotations, other.annotations))
+        )
+
+    def __hash__(self) -> int:
+        return self._hash
+
+
 FieldDecoratorInfo: TypeAlias = ValidatorDecoratorInfo | FieldValidatorDecoratorInfo | FieldSerializerDecoratorInfo
 FieldDecoratorInfoType = TypeVar('FieldDecoratorInfoType', bound=FieldDecoratorInfo)
 AnyFieldDecorator = (
@@ -356,6 +401,7 @@ class GenerateSchema:
         'field_name_stack',
         'model_type_stack',
         'defs',
+        '_apply_annotations_cache',
     )
 
     def __init__(
@@ -371,6 +417,8 @@ class GenerateSchema:
         self.field_name_stack = _FieldNameStack()
         self.model_type_stack = _ModelTypeStack()
         self.defs = _Definitions()
+        # Schemas from `_apply_annotations` for identical (source_type, annotations) by identity.
+        self._apply_annotations_cache: dict[_ApplyAnnotationsCacheKey, CoreSchema] = {}
 
     def __init_subclass__(cls) -> None:
         super().__init_subclass__()
@@ -2193,7 +2241,7 @@ class GenerateSchema:
         self,
         source_type: Any,
         annotations: list[Any],
-        transform_inner_schema: Callable[[CoreSchema], CoreSchema] = lambda x: x,
+        transform_inner_schema: Callable[[CoreSchema], CoreSchema] = _apply_annotations_identity_transform,
         check_unsupported_field_info_attributes: bool = True,
     ) -> CoreSchema:
         """Apply arguments from `Annotated` or from `FieldInfo` to a schema.
@@ -2203,6 +2251,22 @@ class GenerateSchema:
         (in other words, `GenerateSchema._annotated_schema` just unpacks `Annotated`, this process it).
         """
         annotations = list(_known_annotated_metadata.expand_grouped_metadata(annotations))
+
+        # Cache when source_type and annotation *instances* match. Skip when a non-default
+        # transform is applied (e.g. per-field discriminators). Return smart_deepcopy on hit so
+        # later field-specific mutations cannot corrupt the cache entry.
+        use_cache = transform_inner_schema is _apply_annotations_identity_transform
+        cache_key: _ApplyAnnotationsCacheKey | None = None
+        if use_cache:
+            cache_key = _ApplyAnnotationsCacheKey(
+                source_type,
+                tuple(annotations),
+                check_unsupported_field_info_attributes,
+                id(self._config_wrapper.config_dict),
+            )
+            cached = self._apply_annotations_cache.get(cache_key)
+            if cached is not None:
+                return smart_deepcopy(cached)
 
         pydantic_js_annotation_functions: list[GetJsonSchemaFunction] = []
 
@@ -2235,7 +2299,11 @@ class GenerateSchema:
         if pydantic_js_annotation_functions:
             core_metadata = schema.setdefault('metadata', {})
             update_core_metadata(core_metadata, pydantic_js_annotation_functions=pydantic_js_annotation_functions)
-        return _add_custom_serialization_from_json_encoders(self._config_wrapper.json_encoders, source_type, schema)
+        schema = _add_custom_serialization_from_json_encoders(self._config_wrapper.json_encoders, source_type, schema)
+        if cache_key is not None:
+            self._apply_annotations_cache[cache_key] = schema
+            return smart_deepcopy(schema)
+        return schema
 
     def _apply_single_annotation(
         self,
