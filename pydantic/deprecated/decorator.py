@@ -26,45 +26,16 @@ if TYPE_CHECKING:
     ConfigType = Union[None, type[Any], dict[str, Any]]
 
 
-@overload
-def validate_arguments(
-    func: None = None, *, config: 'ConfigType' = None
-) -> Callable[['AnyCallableT'], 'AnyCallableT']: ...
-
-
-@overload
-def validate_arguments(func: 'AnyCallableT') -> 'AnyCallableT': ...
-
-
-@deprecated(
-    'The `validate_arguments` method is deprecated; use `validate_call` instead.',
-    category=None,
-)
 def validate_arguments(func: Optional['AnyCallableT'] = None, *, config: 'ConfigType' = None) -> Any:
-    """Decorator to validate the arguments passed to a function."""
-    warnings.warn(
-        'The `validate_arguments` method is deprecated; use `validate_call` instead.',
-        PydanticDeprecatedSince20,
-        stacklevel=2,
+    """Removed from the public API — raises ``ImportError``.
+
+    Use [`validate_call`][pydantic.validate_call] instead.
+    """
+    raise ImportError(
+        'The V1-style `validate_arguments` decorator has been removed. '
+        'Use `@validate_call` instead. '
+        'See the migration guide: https://docs.pydantic.dev/latest/migration/#v1-validators-removed-from-public-api'
     )
-
-    def validate(_func: 'AnyCallable') -> 'AnyCallable':
-        vd = ValidatedFunction(_func, config)
-
-        @wraps(_func)
-        def wrapper_function(*args: Any, **kwargs: Any) -> Any:
-            return vd.call(*args, **kwargs)
-
-        wrapper_function.vd = vd  # type: ignore
-        wrapper_function.validate = vd.init_model_instance  # type: ignore
-        wrapper_function.raw_function = vd.raw_function  # type: ignore
-        wrapper_function.model = vd.model  # type: ignore
-        return wrapper_function
-
-    if func:
-        return validate(func)
-    else:
-        return validate
 
 
 ALT_V_ARGS = 'v__args'

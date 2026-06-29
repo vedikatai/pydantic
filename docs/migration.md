@@ -355,9 +355,103 @@ See the [`ConfigDict` API reference][pydantic.config.ConfigDict] for more detail
 
 ### Changes to validators
 
-#### `@validator` and `@root_validator` are deprecated
+#### V1 validators removed from public API
 
-* `@validator` has been deprecated, and should be replaced with [`@field_validator`](concepts/validators.md), which provides various new features
+!!! warning "Breaking change"
+    Starting with this release, the V1-style APIs below are **no longer importable from `pydantic`**.
+    Importing them raises `ImportError` (not a deprecation warning). They also raise `ImportError` when
+    invoked via `pydantic.deprecated.*`. Use the V2 replacements below.
+
+| Removed (public API) | Use instead |
+| --- | --- |
+| `@validator` | [`@field_validator`](concepts/validators.md#field-validators) |
+| `@root_validator` | [`@model_validator`](concepts/validators.md#model-validators) |
+| `validate_arguments` | [`@validate_call`](concepts/validation_decorator.md) |
+
+**Migration examples**
+
+Replace field validators:
+
+```python
+# Before (removed)
+from pydantic import BaseModel, validator
+
+class Model(BaseModel):
+    x: int
+
+    @validator('x')
+    def check_x(cls, v):
+        return v
+
+# After
+from pydantic import BaseModel, field_validator
+
+class Model(BaseModel):
+    x: int
+
+    @field_validator('x')
+    @classmethod
+    def check_x(cls, v: int) -> int:
+        return v
+```
+
+Replace root validators:
+
+```python
+# Before (removed)
+from pydantic import BaseModel, root_validator
+
+class Model(BaseModel):
+    x: int
+    y: int
+
+    @root_validator(skip_on_failure=True)
+    def check_sum(cls, values):
+        return values
+
+# After
+from pydantic import BaseModel, model_validator
+
+class Model(BaseModel):
+    x: int
+    y: int
+
+    @model_validator(mode='after')
+    def check_sum(self) -> 'Model':
+        return self
+```
+
+Replace `validate_arguments`:
+
+```python
+# Before (removed)
+from pydantic import validate_arguments
+
+@validate_arguments
+def f(a: int, b: str) -> str:
+    return b * a
+
+# After
+from pydantic import validate_call
+
+@validate_call
+def f(a: int, b: str) -> str:
+    return b * a
+```
+
+Trying to import the removed names fails:
+
+```python
+from pydantic import validator  # ImportError
+from pydantic import root_validator  # ImportError
+from pydantic import validate_arguments  # ImportError
+```
+
+The V1 namespace (`pydantic.v1`) is unchanged for applications that still need the full V1 API.
+
+#### `@validator` and `@root_validator` (historical notes)
+
+* `@validator` was deprecated and must be replaced with [`@field_validator`](concepts/validators.md), which provides various new features
     and improvements.
     * The new `@field_validator` decorator does not have the `each_item` keyword argument; validators you want to
         apply to items within a generic container should be added by annotating the type argument. See

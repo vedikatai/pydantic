@@ -21,12 +21,8 @@ DEPRECATED_MOVED_IN_V2 = {
     'pydantic.tools:parse_obj_as': 'pydantic.deprecated.tools:parse_obj_as',
     'pydantic.tools:schema_json_of': 'pydantic.deprecated.tools:schema_json_of',
     'pydantic.json:pydantic_encoder': 'pydantic.deprecated.json:pydantic_encoder',
-    'pydantic:validate_arguments': 'pydantic.deprecated.decorator:validate_arguments',
     'pydantic.json:custom_pydantic_encoder': 'pydantic.deprecated.json:custom_pydantic_encoder',
     'pydantic.json:timedelta_isoformat': 'pydantic.deprecated.json:timedelta_isoformat',
-    'pydantic.decorator:validate_arguments': 'pydantic.deprecated.decorator:validate_arguments',
-    'pydantic.class_validators:validator': 'pydantic.deprecated.class_validators:validator',
-    'pydantic.class_validators:root_validator': 'pydantic.deprecated.class_validators:root_validator',
     'pydantic.config:BaseConfig': 'pydantic.deprecated.config:BaseConfig',
     'pydantic.config:Extra': 'pydantic.deprecated.config:Extra',
 }
@@ -48,6 +44,16 @@ REDIRECT_TO_V1 = {
     )
 }
 
+
+# V1-style APIs removed from the public surface (ImportError via pydantic.__getattr__).
+REMOVED_FROM_PUBLIC_API = {
+    'pydantic:validator',
+    'pydantic:root_validator',
+    'pydantic:validate_arguments',
+    'pydantic.decorator:validate_arguments',
+    'pydantic.class_validators:validator',
+    'pydantic.class_validators:root_validator',
+}
 
 REMOVED_IN_V2 = {
     'pydantic:ConstrainedBytes',
@@ -306,6 +312,12 @@ def getattr_migration(module: str) -> Callable[[str], Any]:
                 '`BaseSettings` has been moved to the `pydantic-settings` package. '
                 f'See https://pydantic.dev/docs/validation/{version_short()}/migration/#basesettings-has-moved-to-pydantic-settings '
                 'for more details.'
+            )
+        if import_path in REMOVED_FROM_PUBLIC_API:
+            raise PydanticImportError(
+                f'`{import_path}` has been removed from the public API. '
+                'Use `@field_validator`, `@model_validator`, or `@validate_call` as appropriate. '
+                'See https://docs.pydantic.dev/latest/migration/#v1-validators-removed-from-public-api'
             )
         if import_path in REMOVED_IN_V2:
             raise PydanticImportError(f'`{import_path}` has been removed in V2.')
