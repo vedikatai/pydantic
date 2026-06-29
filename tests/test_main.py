@@ -325,14 +325,16 @@ def test_forbidden_extra_fails():
         {
             'type': 'extra_forbidden',
             'loc': ('bar',),
-            'msg': 'Extra inputs are not permitted',
+            'msg': "Extra inputs are not permitted for field 'bar', expected fields: foo",
             'input': 'wrong',
+            'ctx': {'field_name': 'bar', 'expected_fields': 'foo'},
         },
         {
             'type': 'extra_forbidden',
             'loc': ('spam',),
-            'msg': 'Extra inputs are not permitted',
+            'msg': "Extra inputs are not permitted for field 'spam', expected fields: foo",
             'input': 'xx',
+            'ctx': {'field_name': 'spam', 'expected_fields': 'foo'},
         },
     ]
 
@@ -2825,7 +2827,13 @@ def test_model_validate_with_validate_fn_override() -> None:
     with pytest.raises(ValidationError) as exc_info:
         Model.model_validate({'a': 0.2, 'b': 0.1}, extra='forbid')
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('b',), 'msg': 'Extra inputs are not permitted', 'input': 0.1}
+        {
+            'type': 'extra_forbidden',
+            'loc': ('b',),
+            'msg': "Extra inputs are not permitted for field 'b', expected fields: a",
+            'input': 0.1,
+            'ctx': {'field_name': 'b', 'expected_fields': 'a'},
+        }
     ]
 
 
@@ -2841,7 +2849,13 @@ def test_model_validate_json_with_validate_fn_override() -> None:
     with pytest.raises(ValidationError) as exc_info:
         Model.model_validate_json('{"a": 0.2, "b": 0.1}', extra='forbid')
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('b',), 'msg': 'Extra inputs are not permitted', 'input': 0.1}
+        {
+            'type': 'extra_forbidden',
+            'loc': ('b',),
+            'msg': "Extra inputs are not permitted for field 'b', expected fields: a",
+            'input': 0.1,
+            'ctx': {'field_name': 'b', 'expected_fields': 'a'},
+        }
     ]
 
 
@@ -2857,7 +2871,13 @@ def test_model_validate_strings_with_validate_fn_override() -> None:
     with pytest.raises(ValidationError) as exc_info:
         Model.model_validate_strings({'a': '0.2', 'b': '0.1'}, extra='forbid')
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('b',), 'msg': 'Extra inputs are not permitted', 'input': '0.1'}
+        {
+            'type': 'extra_forbidden',
+            'loc': ('b',),
+            'msg': "Extra inputs are not permitted for field 'b', expected fields: a",
+            'input': '0.1',
+            'ctx': {'field_name': 'b', 'expected_fields': 'a'},
+        }
     ]
 
 

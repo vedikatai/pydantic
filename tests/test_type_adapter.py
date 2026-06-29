@@ -268,13 +268,13 @@ def test_validate_python_extra() -> None:
     with pytest.raises(ValidationError) as exc_info:
         ignore_validator.validate_python({'x': '1', 'y': '2'}, extra='forbid')
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': 'Extra inputs are not permitted', 'input': '2'}
+        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': "Extra inputs are not permitted for field 'y', expected fields: x", 'input': '2', 'ctx': {'field_name': 'y', 'expected_fields': 'x'}}
     ]
 
     with pytest.raises(ValidationError) as exc_info:
         forbid_validator.validate_python({'x': '1', 'y': '2'})
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': 'Extra inputs are not permitted', 'input': '2'}
+        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': "Extra inputs are not permitted for field 'y', expected fields: x", 'input': '2', 'ctx': {'field_name': 'y', 'expected_fields': 'x'}}
     ]
     assert forbid_validator.validate_python({'x': '1', 'y': '2'}, extra='ignore') == Model(x=1)
 
@@ -293,13 +293,13 @@ def test_validate_json_extra() -> None:
     with pytest.raises(ValidationError) as exc_info:
         ignore_validator.validate_json(json.dumps({'x': '1', 'y': '2'}), extra='forbid')
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': 'Extra inputs are not permitted', 'input': '2'}
+        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': "Extra inputs are not permitted for field 'y', expected fields: x", 'input': '2', 'ctx': {'field_name': 'y', 'expected_fields': 'x'}}
     ]
 
     with pytest.raises(ValidationError) as exc_info:
         forbid_validator.validate_json(json.dumps({'x': '1', 'y': '2'}))
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': 'Extra inputs are not permitted', 'input': '2'}
+        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': "Extra inputs are not permitted for field 'y', expected fields: x", 'input': '2', 'ctx': {'field_name': 'y', 'expected_fields': 'x'}}
     ]
     assert forbid_validator.validate_json(json.dumps({'x': '1', 'y': '2'}), extra='ignore') == Model(x=1)
 
@@ -318,13 +318,13 @@ def test_validate_strings_extra() -> None:
     with pytest.raises(ValidationError) as exc_info:
         ignore_validator.validate_strings({'x': 'true', 'y': 'true'}, extra='forbid')
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': 'Extra inputs are not permitted', 'input': 'true'}
+        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': "Extra inputs are not permitted for field 'y', expected fields: x", 'input': 'true', 'ctx': {'field_name': 'y', 'expected_fields': 'x'}}
     ]
 
     with pytest.raises(ValidationError) as exc_info:
         forbid_validator.validate_strings({'x': 'true', 'y': 'true'})
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': 'Extra inputs are not permitted', 'input': 'true'}
+        {'type': 'extra_forbidden', 'loc': ('y',), 'msg': "Extra inputs are not permitted for field 'y', expected fields: x", 'input': 'true', 'ctx': {'field_name': 'y', 'expected_fields': 'x'}}
     ]
     assert forbid_validator.validate_strings({'x': 'true', 'y': 'true'}, extra='ignore') == Model(x=True)
 

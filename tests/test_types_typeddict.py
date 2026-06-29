@@ -212,7 +212,7 @@ def test_typeddict_extra_default(TypedDict):
         ta.validate_python({'name': 'pika', 'age': 7, 'rank': 1})
     # insert_assert(exc_info.value.errors(include_url=False))
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('rank',), 'msg': 'Extra inputs are not permitted', 'input': 1}
+        {'type': 'extra_forbidden', 'loc': ('rank',), 'msg': "Extra inputs are not permitted for field 'rank', expected fields: name, age", 'input': 1, 'ctx': {'field_name': 'rank', 'expected_fields': 'name, age'}}
     ]
 
 
@@ -733,7 +733,14 @@ def test_typeddict_alias_generator(TypedDict):
         ta.validate_python({'foo': 'bar'})
     assert exc_info.value.errors(include_url=False) == [
         {'type': 'missing', 'loc': ('alias_foo',), 'msg': 'Field required', 'input': {'foo': 'bar'}},
-        {'input': 'bar', 'loc': ('foo',), 'msg': 'Extra inputs are not permitted', 'type': 'extra_forbidden'},
+        {
+            'input': 'bar',
+            'loc': ('foo',),
+            'msg': "Extra inputs are not permitted for field 'foo', expected fields: foo",
+            'type': 'extra_forbidden',
+            'ctx': {'field_name': 'foo', 'expected_fields': 'foo'},
+        },
+
     ]
 
 

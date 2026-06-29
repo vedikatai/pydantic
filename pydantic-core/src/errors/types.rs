@@ -178,7 +178,10 @@ error_types! {
     Missing {},
     FrozenField {},
     FrozenInstance {},
-    ExtraForbidden {},
+    ExtraForbidden {
+        field_name: {ctx_type: String, ctx_fn: field_from_context},
+        expected_fields: {ctx_type: String, ctx_fn: field_from_context},
+    },
     InvalidKey {},
     GetAttributeError {
         error: {ctx_type: String, ctx_fn: field_from_context},
@@ -494,7 +497,9 @@ impl ErrorType {
             Self::Missing { .. } => "Field required",
             Self::FrozenField { .. } => "Field is frozen",
             Self::FrozenInstance { .. } => "Instance is frozen",
-            Self::ExtraForbidden { .. } => "Extra inputs are not permitted",
+            Self::ExtraForbidden { .. } => {
+                "Extra inputs are not permitted for field '{field_name}', expected fields: {expected_fields}"
+            }
             Self::InvalidKey { .. } => "Keys should be strings",
             Self::GetAttributeError { .. } => "Error extracting attribute: {error}",
             Self::ModelType { .. } => "Input should be a valid dictionary or instance of {class_name}",
@@ -754,6 +759,11 @@ impl ErrorType {
                 ..
             } => render!(tmpl, discriminator, tag, expected_tags),
             Self::UnionTagNotFound { discriminator, .. } => render!(tmpl, discriminator),
+            Self::ExtraForbidden {
+                field_name,
+                expected_fields,
+                ..
+            } => render!(tmpl, field_name, expected_fields),
             Self::UrlScheme { expected_schemes, .. } => render!(tmpl, expected_schemes),
             Self::UuidVersion { expected_version, .. } => to_string_render!(tmpl, expected_version),
             Self::DecimalMaxDigits { max_digits, .. } => {

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from . import dataclasses
     from .aliases import AliasChoices, AliasGenerator, AliasPath
     from .annotated_handlers import GetCoreSchemaHandler, GetJsonSchemaHandler
-    from .config import ConfigDict, with_config
+    from .config import ConfigDict, set_default_extra, with_config
     from .errors import *
     from .fields import Field, PrivateAttr, computed_field
     from .functional_serializers import (
@@ -98,6 +98,7 @@ __all__ = (
     # config
     'ConfigDict',
     'with_config',
+    'set_default_extra',
     # deprecated V1 config, these are imported via `__getattr__` below
     'BaseConfig',
     'Extra',
@@ -270,6 +271,7 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
     # config
     'ConfigDict': (__spec__.parent, '.config'),
     'with_config': (__spec__.parent, '.config'),
+    'set_default_extra': (__spec__.parent, '.config'),
     # validate call
     'validate_call': (__spec__.parent, '.validate_call_decorator'),
     # errors

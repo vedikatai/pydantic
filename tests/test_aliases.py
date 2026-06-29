@@ -142,8 +142,9 @@ def test_pop_by_field_name():
         {
             'input': 'bar',
             'loc': ('last_updated_by',),
-            'msg': 'Extra inputs are not permitted',
+            'msg': "Extra inputs are not permitted for field 'last_updated_by', expected fields: last_updated_by",
             'type': 'extra_forbidden',
+            'ctx': {'field_name': 'last_updated_by', 'expected_fields': 'last_updated_by'},
         }
     ]
 

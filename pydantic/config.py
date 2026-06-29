@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from ._internal._generate_schema import GenerateSchema as _GenerateSchema
     from .fields import ComputedFieldInfo, FieldInfo
 
-__all__ = ('ConfigDict', 'with_config')
+__all__ = ('ConfigDict', 'with_config', 'set_default_extra')
 
 
 JsonValue: TypeAlias = Union[int, float, str, bool, None, list['JsonValue'], 'JsonDict']
@@ -100,7 +100,7 @@ class ConfigDict(TypedDict, total=False):
           """
           1 validation error for Model
           y
-            Extra inputs are not permitted [type=extra_forbidden, input_value='a', input_type=str]
+            Extra inputs are not permitted for field 'y', expected fields: name [type=extra_forbidden, input_value='a', input_type=str]
           """
       ```
 
@@ -169,7 +169,7 @@ class ConfigDict(TypedDict, total=False):
         """
         1 validation error for Model
         y
-          Extra inputs are not permitted [type=extra_forbidden, input_value=2, input_type=int]
+          Extra inputs are not permitted for field 'y', expected fields: x [type=extra_forbidden, input_value=2, input_type=int]
         """
     ```
     '''
@@ -1288,6 +1288,37 @@ def with_config(config: ConfigDict | None = None, /, **kwargs: Any) -> Callable[
         return class_
 
     return inner
+
+
+def set_default_extra(extra: ExtraValues) -> None:
+    """Set the process-wide default for [`ConfigDict.extra`][pydantic.config.ConfigDict.extra].
+
+    Models and dataclasses that do not set `extra` themselves use this default when their
+    core schema is built. The built-in default is `'ignore'` (extra keys are dropped), which
+    matches common JSON API behavior. Call this at application import time if you want a
+    different global default (e.g. `'forbid'` for strict webhooks).
+
+    Args:
+        extra: One of `'ignore'`, `'allow'`, or `'forbid'`.
+
+    Example:
+        ```python
+        import pydantic
+        from pydantic import BaseModel
+
+        pydantic.set_default_extra('forbid')
+
+        class Payload(BaseModel):
+            name: str
+
+        # Extra fields now raise ValidationError unless overridden on the model.
+        ```
+    """
+    if extra not in ('allow', 'ignore', 'forbid'):
+        raise ValueError(f"Invalid extra value: {extra!r}; expected 'allow', 'ignore', or 'forbid'")
+    from ._internal._config import config_defaults
+
+    config_defaults['extra'] = extra
 
 
 __getattr__ = getattr_migration(__name__)

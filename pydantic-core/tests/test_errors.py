@@ -275,7 +275,11 @@ all_errors = [
     ('missing', 'Field required', None),
     ('frozen_field', 'Field is frozen', None),
     ('frozen_instance', 'Instance is frozen', None),
-    ('extra_forbidden', 'Extra inputs are not permitted', None),
+    (
+        'extra_forbidden',
+        "Extra inputs are not permitted for field 'foo', expected fields: a, b",
+        {'field_name': 'foo', 'expected_fields': 'a, b'},
+    ),
     ('invalid_key', 'Keys should be strings', None),
     ('get_attribute_error', 'Error extracting attribute: foo', {'error': 'foo'}),
     ('none_required', 'Input should be None', None),

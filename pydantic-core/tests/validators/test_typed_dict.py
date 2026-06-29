@@ -190,7 +190,7 @@ def test_forbid_extra(schema_extra_behavior: dict[str, Any], validate_fn_extra_k
         v.validate_python({'field_a': 'abc', 'field_b': 1}, extra=validate_fn_extra_kw)
 
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('field_b',), 'msg': 'Extra inputs are not permitted', 'input': 1}
+        {'type': 'extra_forbidden', 'loc': ('field_b',), 'msg': "Extra inputs are not permitted for field 'field_b', expected fields: field_a", 'input': 1, 'ctx': {'field_name': 'field_b', 'expected_fields': 'field_a'}}
     ]
 
 
@@ -1172,7 +1172,7 @@ def test_extra_behavior_forbid(
     with pytest.raises(ValidationError) as exc_info:
         v.validate_python({'f': 'x', 'extra_field': 123}, extra=validate_fn_extra_kw)
     assert exc_info.value.errors(include_url=False) == [
-        {'type': 'extra_forbidden', 'loc': ('extra_field',), 'msg': 'Extra inputs are not permitted', 'input': 123}
+        {'type': 'extra_forbidden', 'loc': ('extra_field',), 'msg': "Extra inputs are not permitted for field 'extra_field', expected fields: field_a", 'input': 123, 'ctx': {'field_name': 'extra_field', 'expected_fields': 'field_a'}}
     ]
 
 
