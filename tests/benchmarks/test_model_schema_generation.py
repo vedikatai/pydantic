@@ -57,6 +57,25 @@ def test_simple_model_schema_lots_of_fields_generation(benchmark) -> None:
 
 
 @pytest.mark.benchmark(group='model_schema_generation')
+def test_repeated_complex_union_schema_generation(benchmark) -> None:
+    """Many fields sharing one complex Union of dynamically created models.
+
+    Exercises `_apply_annotations` caching: without a cache each field rebuilds the
+    same union/model schemas from scratch.
+    """
+    members = tuple(create_model(f'Member{i}', x=(int, ...), y=(str, ...)) for i in range(8))
+    ComplexUnion = Union[members]  # noqa: UP007
+
+    Model = create_model(
+        'RepeatedUnionModel',
+        __config__={'defer_build': True},
+        **{f'f{i}': (ComplexUnion, ...) for i in range(50)},
+    )
+
+    benchmark(rebuild_model, Model)
+
+
+@pytest.mark.benchmark(group='model_schema_generation')
 def test_nested_model_schema_generation(benchmark) -> None:
     class NestedModel(BaseModel):
         field1: str
