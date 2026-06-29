@@ -42,6 +42,7 @@ if TYPE_CHECKING:
         SkipValidation,
         ValidateAs,
         WrapValidator,
+        WrapValidatorWithRetry,
         field_validator,
         model_validator,
     )
@@ -80,6 +81,7 @@ __all__ = (
     'BeforeValidator',
     'PlainValidator',
     'WrapValidator',
+    'WrapValidatorWithRetry',
     'SkipValidation',
     'ValidateAs',
     'InstanceOf',
@@ -255,6 +257,7 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
     'BeforeValidator': (__spec__.parent, '.functional_validators'),
     'PlainValidator': (__spec__.parent, '.functional_validators'),
     'WrapValidator': (__spec__.parent, '.functional_validators'),
+    'WrapValidatorWithRetry': (__spec__.parent, '.functional_validators'),
     'SkipValidation': (__spec__.parent, '.functional_validators'),
     'InstanceOf': (__spec__.parent, '.functional_validators'),
     'ValidateAs': (__spec__.parent, '.functional_validators'),

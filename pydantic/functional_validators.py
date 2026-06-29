@@ -329,6 +329,75 @@ class WrapValidator:
         )
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class WrapValidatorWithRetry:
+    """Wrap field validation and retry the inner validator once on selected exceptions.
+
+    Used as `Annotated` metadata, similar to [`WrapValidator`][pydantic.WrapValidator]. The inner
+    field validator (via the wrap `handler`) is invoked up to twice: the first failure is retried
+    only when the exception is an instance of one of `retry_on`; any other exception is re-raised
+    immediately. If the retry also raises, that exception propagates (retries exhausted).
+
+    Attributes:
+        retry_on: Exception types that trigger a single retry. Defaults to `(Exception,)`.
+        json_schema_input_type: Optional input type for JSON Schema in validation mode.
+
+    Example:
+        ```python
+        from typing import Annotated
+
+        from pydantic import BaseModel, BeforeValidator, WrapValidatorWithRetry
+
+        calls = {'n': 0}
+
+        def flaky_int(v: object) -> int:
+            calls['n'] += 1
+            if calls['n'] == 1:
+                raise ConnectionError('transient')
+            return int(v)  # type: ignore[arg-type]
+
+        FlakyInt = Annotated[
+            int,
+            BeforeValidator(flaky_int),
+            WrapValidatorWithRetry(retry_on=(ConnectionError,)),
+        ]
+
+        class Model(BaseModel):
+            a: FlakyInt
+        ```
+
+    Note:
+        In `Annotated`, list the field validator metadata *before* `WrapValidatorWithRetry` so the
+        retry wrap sits outside the validator being retried
+        (e.g. `Annotated[int, BeforeValidator(...), WrapValidatorWithRetry(...)]`).
+    """
+
+    retry_on: tuple[type[BaseException], ...] = (Exception,)
+    json_schema_input_type: Any = PydanticUndefined
+
+    def __get_pydantic_core_schema__(self, source_type: Any, handler: GetCoreSchemaHandler) -> core_schema.CoreSchema:
+        schema = handler(source_type)
+        input_schema = (
+            None
+            if self.json_schema_input_type is PydanticUndefined
+            else handler.generate_schema(self.json_schema_input_type)
+        )
+        retry_on = self.retry_on
+
+        def wrap_with_retry(v: Any, handler_: core_schema.ValidatorFunctionWrapHandler) -> Any:
+            try:
+                return handler_(v)
+            except retry_on:
+                # Exactly one retry on configured exception types.
+                return handler_(v)
+
+        return core_schema.no_info_wrap_validator_function(
+            wrap_with_retry,
+            schema=schema,
+            json_schema_input_schema=input_schema,
+        )
+
+
 if TYPE_CHECKING:
 
     class _OnlyValueValidatorClsMethod(Protocol):
